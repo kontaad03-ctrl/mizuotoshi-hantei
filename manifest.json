@@ -1,0 +1,1 @@
+{"background_color":"#0b3b5e","description":"今夜から翌朝までの気温・風などを複数モデルで総合判断し、水落とし（水抜き）の必要性を判定します。","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icons/icon.svg","type":"image/svg+xml"}],"lang":"ja","name":"水落とし判定","scope":"./","short_name":"水落とし判定","start_url":"./index.html","theme_color":"#0b3b5e"}

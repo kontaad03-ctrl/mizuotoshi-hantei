@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3b5e">
+<title>水落とし判定</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<style>
+:root{
+  --bg:#eef4f8; --card:#fff; --ink:#16303f; --muted:#5b7484; --line:#d7e4ec;
+  --accent:#0b6fa4; --accent-ink:#fff;
+  --lv0:#1d8a4e; --lv1:#b8860b; --lv2:#d96c00; --lv3:#c62828;
+  --lv0bg:#e5f4ec; --lv1bg:#fbf3da; --lv2bg:#fdeede; --lv3bg:#fbe7e7;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card h2{font-size:15px;margin:0 0 8px}
+.small{font-size:12.5px;color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 12px}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button.big{width:100%;padding:14px;font-size:16px}
+button:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+input[type=text],input[type=date],select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);max-width:100%}
+input[type=text]{flex:1 1 140px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e3f0f8;color:#0b5a86;vertical-align:middle}
+.badge.saved{background:#eef1f3;color:#546e7a}
+.place-name{font-size:17px;font-weight:700;word-break:break-word}
+#geoBanner{border:2px dashed var(--accent);background:#f2f9fd}
+.verdict{border-radius:16px;padding:18px 14px;text-align:center;border:2px solid}
+.verdict .when{font-size:13px;font-weight:700;opacity:.85}
+.verdict .level{font-size:40px;font-weight:800;line-height:1.2;margin:2px 0}
+.verdict .score{font-size:14px;font-weight:700}
+.verdict .headline{font-size:14.5px;margin-top:6px}
+.lv0{background:var(--lv0bg);border-color:var(--lv0);color:#0f5c33}
+.lv1{background:var(--lv1bg);border-color:var(--lv1);color:#6d5205}
+.lv2{background:var(--lv2bg);border-color:var(--lv2);color:#8a4500}
+.lv3{background:var(--lv3bg);border-color:var(--lv3);color:#8e1616}
+ul.reasons{margin:6px 0;padding-left:20px}
+ul.reasons li{margin:3px 0;word-break:break-word}
+table.breakdown{width:100%;border-collapse:collapse;font-size:13px}
+table.breakdown td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
+table.breakdown td.pts{text-align:right;white-space:nowrap;font-weight:700;width:64px}
+table.breakdown tr.total td{border-bottom:none;border-top:2px solid var(--line);font-weight:800}
+.pos{color:#c62828}.neg{color:#1d8a4e}
+.nights{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.night{border:1px solid var(--line);border-radius:10px;padding:7px 2px;text-align:center;font-size:11.5px;background:#fff;cursor:pointer;min-width:0}
+.night .d{font-weight:700;font-size:12px}
+.night .lv{font-weight:800;font-size:13px;margin:2px 0}
+.night .t{color:var(--muted)}
+.night.sel{outline:2px solid var(--accent)}
+.night.lv0{background:var(--lv0bg)} .night.lv1{background:var(--lv1bg)}
+.night.lv2{background:var(--lv2bg)} .night.lv3{background:var(--lv3bg)}
+.night.lv0 .lv{color:var(--lv0)} .night.lv1 .lv{color:var(--lv1)}
+.night.lv2 .lv{color:var(--lv2)} .night.lv3 .lv{color:var(--lv3)}
+label.field{display:block;margin:10px 0;font-size:14px}
+label.field span{display:block;font-weight:700;margin-bottom:4px}
+label.field select,label.field input{width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto}
+.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.check:last-child{border-bottom:none}
+.check input{width:20px;height:20px;flex:0 0 auto;margin-top:2px}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.warn{background:#fff8e1;border:1px solid #e6c65c;border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0}
+.err{background:var(--lv3bg);border:1px solid var(--lv3);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:8px 0}
+svg.chart{width:100%;height:auto;display:block}
+details{margin:6px 0}
+summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+.search-results button{display:block;width:100%;text-align:left;margin:4px 0}
+footer{color:var(--muted);font-size:12px;margin-top:16px}
+footer p{margin:4px 0}
+.hidden{display:none!important}
+@media (max-width:420px){ .verdict .level{font-size:34px} .nights{gap:4px} .night{font-size:10.5px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚰 水落とし判定</h1>
+  <p class="sub">今夜18時〜翌朝9時の気温・風などを、複数の気象モデルで総合判断して、水落とし（水抜き）の必要性を判定します。</p>
+
+  <section class="card" id="geoBanner">
+    <h2>📍 現在地で判定する</h2>
+    <p class="small" style="margin:0 0 10px">いまいる場所の天気で判定できます。位置情報はこの端末の中だけで使い、送信・保存はしません（天気の取得に座標だけを使います）。</p>
+    <button class="primary big" id="geoBtn">📍 現在地を取得して判定</button>
+    <p class="small" id="geoStatus" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="place-name"><span id="placeName">大館市</span> <span class="badge saved" id="placeBadge">保存地点</span></div>
+      <button id="refreshBtn">↻ 更新</button>
+    </div>
+    <p class="small" id="placeMeta" style="margin:4px 0 10px"></p>
+    <div class="row">
+      <input type="text" id="searchInput" placeholder="地名で検索（例: 大館市、青森市）" autocomplete="off">
+      <button id="searchBtn">検索</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+    <p class="small" id="fetchMeta" style="margin:8px 0 0"></p>
+  </section>
+
+  <div id="errorBox"></div>
+  <div id="result"></div>
+
+  <section class="card" id="settingsCard">
+    <h2>⚙️ 住まいと不在の設定</h2>
+    <p class="small">設定はこの端末に保存され、判定の厳しさに反映されます（調整理由はスコア内訳に表示）。</p>
+
+    <label class="field"><span>不在モード</span></label>
+    <div class="seg" id="absenceSeg">
+      <button data-v="none">今夜だけ（在宅）</button>
+      <button data-v="away">長期不在</button>
+    </div>
+    <label class="field hidden" id="returnField"><span>帰宅日</span>
+      <input type="date" id="returnDate">
+      <span class="small" style="font-weight:400">帰宅日までの全ての夜を評価し、いちばん厳しい夜で判定します。不在中は暖房なしとして厳しめに判定します。</span>
+    </label>
+
+    <label class="field"><span>夜間の暖房</span>
+      <select id="heating">
+        <option value="on">夜間も暖房を入れる</option>
+        <option value="off" selected>夜間は暖房を切る</option>
+        <option value="low">弱めに付けっぱなし</option>
+      </select>
+    </label>
+    <label class="field"><span>屋外の露出配管</span>
+      <select id="exposed">
+        <option value="yes">むき出しの管がある</option>
+        <option value="no">ない（屋内・地中のみ）</option>
+        <option value="unknown" selected>分からない</option>
+      </select>
+    </label>
+    <label class="field"><span>家の断熱</span>
+      <select id="insulation">
+        <option value="new">新しい・断熱が良い</option>
+        <option value="normal" selected>ふつう</option>
+        <option value="old">古い・すきま風が気になる</option>
+      </select>
+    </label>
+    <label class="field"><span>最後に水を使う時刻</span>
+      <select id="lastUse">
+        <option value="early">21時ごろまで（その後は使わない）</option>
+        <option value="normal" selected>23時ごろ（就寝前）</option>
+        <option value="late">深夜・早朝にも使う</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>🧾 水落としの手順チェックリスト</h2>
+    <div class="warn">手順は家・設備によって違います。給湯器や水抜き栓の位置・操作は、<b>自宅の説明書と自治体（水道局）の案内を優先</b>してください。下記は一般的な流れです。</div>
+    <div id="checklist"></div>
+    <button id="checkReset" style="margin-top:10px">チェックをリセット</button>
+  </section>
+
+  <section class="card">
+    <h2>判定の考え方</h2>
+    <ul class="reasons">
+      <li>多くの水道局の目安では、外気温が<b>-4℃以下</b>で凍結しやすくなります。</li>
+      <li>風当たりが強い場所では<b>-1〜-2℃でも</b>凍ることがあります。</li>
+      <li>就寝・留守などで長時間水を使わないとき、真冬日（1日中0℃未満）が続くときも凍りやすくなります。</li>
+      <li>このアプリは4つの気象モデル（気象庁JMA・ECMWF・GFS・ICON）を比べ、<b>寒い側（安全側）</b>の予測で判定します。モデルのばらつきも表示します。</li>
+    </ul>
+    <details>
+      <summary>スコアの付け方</summary>
+      <p class="small">最低気温を土台に、-2℃以下・-4℃以下・0℃未満の継続時間、風速と体感温度、急な冷え込み、真冬日、放射冷却（晴れて風が弱い夜）を加点し、暖房・露出配管・断熱・最終の水使用・不在で調整します。0〜19点「不要」、20〜44点「念のため」、45〜69点「推奨」、70点以上「必須」です。内訳は判定カードの下に表示します。</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>出典: 天気・気温・風は <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（気象庁JMA／ECMWF／GFS／ICONモデル）。地名検索もOpen-Meteo Geocoding API。</p>
+    <p>注意: 判定はあくまで目安です。配管の状態や家の造りで凍りやすさは大きく変わります。最終判断はご自身で、自治体（水道局）の案内を優先してください。迷ったら水落としをしておく方が安全です。</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const MODELS = [
+  {id:"jma_seamless",   name:"気象庁JMA"},
+  {id:"ecmwf_ifs025",   name:"ECMWF"},
+  {id:"gfs_seamless",   name:"GFS"},
+  {id:"icon_seamless",  name:"ICON"}
+];
+const LEVELS = [
+  {label:"不要",     cls:"lv0", headline:"今夜は水落とししなくて大丈夫そうです。"},
+  {label:"念のため", cls:"lv1", headline:"凍る可能性は低めですが、心配なら水落としを。露出配管がある家は特に。"},
+  {label:"推奨",     cls:"lv2", headline:"今夜は水落とししておくのがおすすめです。"},
+  {label:"必須",     cls:"lv3", headline:"凍結の危険が高い夜です。水落としをしてください。"}
+];
+const DEFAULT_PLACE = {name:"大館市（秋田県）", lat:40.27, lon:140.56, source:"saved"};
+const LS = {place:"mizuotoshi.place", settings:"mizuotoshi.settings", cache:"mizuotoshi.cache", checks:"mizuotoshi.checks", geoAsked:"mizuotoshi.geoAsked"};
+
+let place = load(LS.place, DEFAULT_PLACE);
+let settings = Object.assign({absence:"none", returnDate:"", heating:"off", exposed:"unknown", insulation:"normal", lastUse:"normal"}, load(LS.settings, {}));
+let weather = null;      // {data, fetchedAt, fromCache}
+let selectedNight = 0;   // index into nights[]
+
+function load(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt1(x){ return (x===null||x===undefined||Number.isNaN(x)) ? "未取得" : (Math.round(x*10)/10).toFixed(1); }
+function pad(n){ return String(n).padStart(2,"0"); }
+function dateKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+const DOW = ["日","月","火","水","木","金","土"];
+function fmtDate(d){ return (d.getMonth()+1)+"/"+d.getDate()+"("+DOW[d.getDay()]+")"; }
+
+/* ---------- place / geolocation ---------- */
+function renderPlace(){
+  document.getElementById("placeName").textContent = place.name;
+  const badge = document.getElementById("placeBadge");
+  if(place.source === "geo"){ badge.textContent = "📍 現在地"; badge.className = "badge"; }
+  else { badge.textContent = "保存地点"; badge.className = "badge saved"; }
+  document.getElementById("placeMeta").textContent =
+    "緯度 " + place.lat.toFixed(3) + " / 経度 " + place.lon.toFixed(3) +
+    (place.source === "geo" ? "（現在地で表示中。地名検索で保存地点に切り替えられます）" : "（保存地点で表示中）");
+}
+
+document.getElementById("geoBtn").addEventListener("click", () => {
+  const status = document.getElementById("geoStatus");
+  const btn = document.getElementById("geoBtn");
+  save(LS.geoAsked, true);
+  if(!("geolocation" in navigator)){
+    status.textContent = "このブラウザでは位置情報が使えません。下の地名検索で場所を選んでください。";
+    return;
+  }
+  btn.disabled = true;
+  status.textContent = "現在地を取得しています…（許可ダイアログが出たら「許可」を押してください）";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      btn.disabled = false;
+      place = {name:"現在地", lat:pos.coords.latitude, lon:pos.coords.longitude, source:"geo"};
+      // 現在地は保存地点として上書きしない（次回は保存地点から始まり、ボタンで現在地に切替）
+      status.textContent = "現在地を取得しました（精度 約" + Math.round(pos.coords.accuracy) + "m）。この場所で判定します。";
+      renderPlace(); fetchWeather();
+    },
+    (err) => {
+      btn.disabled = false;
+      const msg = err.code === 1 ? "位置情報が許可されませんでした。" :
+                  err.code === 2 ? "現在地を特定できませんでした。" : "現在地の取得がタイムアウトしました。";
+      status.textContent = msg + "保存地点（" + load(LS.place, DEFAULT_PLACE).name + "）で判定します。地名検索でも変更できます。";
+      place = load(LS.place, DEFAULT_PLACE);
+      renderPlace(); fetchWeather();
+    },
+    {enableHighAccuracy:false, timeout:10000, maximumAge:600000}
+  );
+});
+
+/* ---------- geocoding search ---------- */
+async function searchPlace(){
+  const q = document.getElementById("searchInput").value.trim();
+  const box = document.getElementById("searchResults");
+  if(!q){ box.innerHTML = ""; return; }
+  box.innerHTML = "<p class='small'>検索中…</p>";
+  try{
+    // 地名DBの表記ゆれ対策: そのまま→「市/町/村」を外す→「市」を付ける、の順に試す
+    const candidates = [q];
+    const stripped = q.replace(/(市|町|村)$/, "");
+    if(stripped !== q) candidates.push(stripped);
+    if(!/(市|町|村)$/.test(q)) candidates.push(q + "市");
+    let results = [];
+    for(const c of candidates){
+      const url = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(c) + "&count=8&language=ja&format=json";
+      const res = await fetch(url);
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      results = (data.results || []).filter(r => r.country_code === "JP" || !r.country_code);
+      if(results.length) break;
+    }
+    if(!results.length){ box.innerHTML = "<p class='small'>見つかりませんでした。別の表記で試してください。</p>"; return; }
+    box.innerHTML = "";
+    results.forEach(r => {
+      const label = r.name + ([r.admin1, r.country].filter(Boolean).length ? "（" + [r.admin1, r.country].filter(Boolean).join("・") + "）" : "");
+      const b = document.createElement("button");
+      b.textContent = "📍 " + label;
+      b.addEventListener("click", () => {
+        place = {name: r.name + (r.admin1 ? "（" + r.admin1 + "）" : ""), lat: r.latitude, lon: r.longitude, source: "saved"};
+        save(LS.place, place);
+        box.innerHTML = "";
+        renderPlace(); fetchWeather();
+      });
+      box.appendChild(b);
+    });
+  }catch(e){
+    box.innerHTML = "<p class='small'>検索に失敗しました（通信環境を確認してください）。</p>";
+  }
+}
+document.getElementById("searchBtn").addEventListener("click", searchPlace);
+document.getElementById("searchInput").addEventListener("keydown", e => { if(e.key === "Enter") searchPlace(); });
+
+/* ---------- weather fetch ---------- */
+async function fetchWeather(){
+  const meta = document.getElementById("fetchMeta");
+  const errBox = document.getElementById("errorBox");
+  meta.textContent = "天気データを取得中…";
+  const vars = "temperature_2m,wind_speed_10m,wind_gusts_10m,apparent_temperature,relative_humidity_2m,precipitation,snowfall,cloud_cover";
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + place.lat + "&longitude=" + place.lon +
+    "&hourly=" + vars + "&models=" + MODELS.map(m => m.id).join(",") +
+    "&past_days=2&forecast_days=14&timezone=Asia%2FTokyo&wind_speed_unit=ms";
+  try{
+    const res = await fetch(url);
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    weather = {data, fetchedAt: new Date().toISOString(), fromCache:false, lat:place.lat, lon:place.lon};
+    save(LS.cache, weather);
+    errBox.innerHTML = "";
+  }catch(e){
+    const cached = load(LS.cache, null);
+    if(cached && cached.data){
+      weather = Object.assign({}, cached, {fromCache:true});
+      errBox.innerHTML = "<div class='err'>天気データの取得に失敗しました。前回取得したデータ（" +
+        esc(new Date(cached.fetchedAt).toLocaleString("ja-JP")) + "）で判定しています。最新ではない可能性があります。</div>";
+    }else{
+      weather = null;
+      errBox.innerHTML = "<div class='err'>天気データを取得できませんでした。通信環境を確認して「更新」を押してください。判定は出せません（推測では出しません）。</div>";
+    }
+  }
+  render();
+}
+document.getElementById("refreshBtn").addEventListener("click", fetchWeather);
+
+/* ---------- scoring ---------- */
+// 対象の夜: 18:00〜翌09:00。現在時刻が9時前なら「進行中の夜」（前日18時開始）から。
+function firstNightStart(now){
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(now.getHours() < 9) return addDays(d, -1);
+  return d;
+}
+function hourIndex(times, key){ return times.indexOf(key); }
+
+function modelSeries(data, modelId){
+  const h = data.hourly;
+  const get = v => h[v + "_" + modelId] || null;
+  return {times:h.time, temp:get("temperature_2m"), wind:get("wind_speed_10m"), gust:get("wind_gusts_10m"),
+          apparent:get("apparent_temperature"), humidity:get("relative_humidity_2m"),
+          precip:get("precipitation"), snow:get("snowfall"), cloud:get("cloud_cover")};
+}
+
+// 1モデル・1夜分の統計。取得できない値は null のまま（推測しない）
+function nightStats(s, startDate){
+  const startKey = dateKey(startDate) + "T18:00";
+  const i0 = hourIndex(s.times, startKey);
+  if(i0 < 0 || !s.temp) return null;
+  const idx = [];
+  for(let i = i0; i < Math.min(i0 + 16, s.times.length); i++) idx.push(i); // 18時〜翌9時 = 16時点
+  const vals = (arr) => idx.map(i => arr ? arr[i] : null).filter(v => v !== null && v !== undefined);
+  const temps = vals(s.temp);
+  if(temps.length < 8) return null; // データが少なすぎる夜は判定しない
+  const sub = idx.filter(i => s.temp[i] !== null && s.temp[i] < 0);
+  const windSub = sub.map(i => s.wind ? s.wind[i] : null).filter(v => v !== null && v !== undefined);
+  const windAll = vals(s.wind), gustAll = vals(s.gust), appAll = vals(s.apparent), cloudAll = vals(s.cloud);
+  // 当日昼（9〜18時）の最高気温 = 真冬日判定用
+  const dayIdx = [];
+  const d0 = hourIndex(s.times, dateKey(startDate) + "T09:00");
+  if(d0 >= 0) for(let i = d0; i < Math.min(d0 + 10, s.times.length); i++) dayIdx.push(i);
+  const dayTemps = dayIdx.map(i => s.temp[i]).filter(v => v !== null && v !== undefined);
+  // 3時間での最大低下（冷え込みの速さ）
+  let maxDrop3h = null;
+  for(let k = 0; k + 3 < idx.length; k++){
+    const a = s.temp[idx[k]], b = s.temp[idx[k+3]];
+    if(a !== null && b !== null) maxDrop3h = Math.max(maxDrop3h ?? -Infinity, a - b);
+  }
+  return {
+    hours: temps.length,
+    minTemp: Math.min(...temps),
+    minTempAt: s.times[idx[temps.indexOf(Math.min(...temps))]],
+    hoursBelow0: temps.filter(t => t < 0).length,
+    hoursBelowMinus2: temps.filter(t => t <= -2).length,
+    hoursBelowMinus4: temps.filter(t => t <= -4).length,
+    maxWindSubzero: windSub.length ? Math.max(...windSub) : null,
+    maxWind: windAll.length ? Math.max(...windAll) : null,
+    maxGust: gustAll.length ? Math.max(...gustAll) : null,
+    minApparent: appAll.length ? Math.min(...appAll) : null,
+    avgCloud: cloudAll.length ? cloudAll.reduce((a,b)=>a+b,0)/cloudAll.length : null,
+    dayMax: dayTemps.length ? Math.max(...dayTemps) : null,
+    maxDrop3h,
+    snowSum: vals(s.snow).length ? vals(s.snow).reduce((a,b)=>a+b,0) : null,
+    idx
+  };
+}
+
+function baseScore(st){
+  const parts = [];
+  const t = st.minTemp;
+  let base;
+  if(t > 1) base = 0; else if(t > 0) base = 8; else if(t > -1) base = 20;
+  else if(t > -2) base = 35; else if(t > -3) base = 48; else if(t > -4) base = 58;
+  else if(t > -6) base = 72; else if(t > -8) base = 82; else base = 90;
+  parts.push({label:"最低気温 " + fmt1(t) + "℃", pts:base});
+
+  const d2 = Math.min(12, st.hoursBelowMinus2 * 2);
+  if(d2) parts.push({label:"-2℃以下の継続 " + st.hoursBelowMinus2 + "時間", pts:d2});
+  const d4 = Math.min(10, st.hoursBelowMinus4 * 2);
+  if(d4) parts.push({label:"-4℃以下の継続 " + st.hoursBelowMinus4 + "時間", pts:d4});
+  if(st.hoursBelow0 >= 10) parts.push({label:"0℃未満が " + st.hoursBelow0 + "時間続く", pts:6});
+  else if(st.hoursBelow0 >= 6) parts.push({label:"0℃未満が " + st.hoursBelow0 + "時間続く", pts:3});
+
+  if(st.maxWindSubzero !== null && t < 0){
+    const w = st.maxWindSubzero;
+    const wp = w >= 8 ? 10 : w >= 5 ? 6 : w >= 3 ? 3 : 0;
+    if(wp) parts.push({label:"氷点下での風速 最大 " + fmt1(w) + "m/s（風当たりで凍りやすい）", pts:wp});
+  }
+  if(st.minApparent !== null && t < 1){
+    const a = st.minApparent;
+    const ap = a <= -8 ? 6 : a <= -5 ? 4 : a <= -3 ? 2 : 0;
+    if(ap) parts.push({label:"体感温度 最低 " + fmt1(a) + "℃", pts:ap});
+  }
+  if(st.dayMax !== null && st.dayMax < 0)
+    parts.push({label:"当日の最高気温も " + fmt1(st.dayMax) + "℃（真冬日で配管が冷え切る）", pts:8});
+  if(st.maxDrop3h !== null && st.maxDrop3h >= 4)
+    parts.push({label:"急な冷え込み（3時間で " + fmt1(st.maxDrop3h) + "℃低下）", pts:4});
+  if(st.avgCloud !== null && st.avgCloud < 30 && (st.maxWind === null || st.maxWind < 3) && t < 0)
+    parts.push({label:"晴れて風が弱い（放射冷却で冷え込む）", pts:4});
+  return parts;
+}
+
+function houseAdjustments(absenceNights){
+  const parts = [];
+  const away = settings.absence === "away";
+  if(away){
+    parts.push({label:"長期不在（不在中は暖房なし・水の使用なし）", pts:15});
+    if(absenceNights >= 4) parts.push({label:"不在が " + absenceNights + "泊と長い（家全体が冷え切る）", pts:10});
+    else if(absenceNights >= 2) parts.push({label:"不在が " + absenceNights + "泊", pts:5});
+  }else{
+    if(settings.heating === "off") parts.push({label:"夜間は暖房を切る", pts:8});
+    else if(settings.heating === "on") parts.push({label:"夜間も暖房を入れる", pts:-8});
+    else parts.push({label:"夜間は弱めに暖房", pts:-3});
+    if(settings.lastUse === "early") parts.push({label:"21時ごろ以降は水を使わない（滞留が長い）", pts:6});
+    else if(settings.lastUse === "late") parts.push({label:"深夜・早朝にも水を使う", pts:-4});
+  }
+  if(settings.exposed === "yes") parts.push({label:"屋外にむき出しの配管がある", pts:12});
+  else if(settings.exposed === "unknown") parts.push({label:"露出配管の有無が不明（安全側）", pts:4});
+  if(settings.insulation === "old") parts.push({label:"古い家・断熱が弱い", pts:8});
+  else if(settings.insulation === "new") parts.push({label:"新しい家・断熱が良い", pts:-5});
+  return parts;
+}
+
+function levelOf(score){ return score >= 70 ? 3 : score >= 45 ? 2 : score >= 20 ? 1 : 0; }
+
+// 1夜分: 全モデルを評価し、安全側（最高スコア）のモデルで判定。ばらつきも返す
+function evaluateNight(data, startDate, absenceNights){
+  const perModel = [];
+  MODELS.forEach(m => {
+    const s = modelSeries(data, m.id);
+    const st = nightStats(s, startDate);
+    if(!st) return;
+    const parts = baseScore(st);
+    const score = parts.reduce((a,p)=>a+p.pts,0);
+    perModel.push({model:m, series:s, stats:st, parts, weatherScore:score});
+  });
+  if(!perModel.length) return null;
+  perModel.sort((a,b)=>b.weatherScore-a.weatherScore);
+  const worst = perModel[0];
+  const adj = houseAdjustments(absenceNights);
+  const total = Math.max(0, Math.min(100, worst.weatherScore + adj.reduce((a,p)=>a+p.pts,0)));
+  const mins = perModel.map(p=>p.stats.minTemp);
+  return {startDate, perModel, worst, adj, score:total, level:levelOf(total),
+          minSpread:{min:Math.min(...mins), max:Math.max(...mins)}};
+}
+
+function absenceNightCount(){
+  if(settings.absence !== "away" || !settings.returnDate) return 1;
+  const start = firstNightStart(new Date());
+  const ret = new Date(settings.returnDate + "T00:00:00");
+  const n = Math.round((ret - start) / 86400000);
+  return Math.max(1, Math.min(14, n));
+}
+
+/* ---------- rendering ---------- */
+function reasonsHtml(ev){
+  const st = ev.worst.stats;
+  const li = [];
+  li.push("最低気温は <b>" + fmt1(st.minTemp) + "℃</b>（" + esc(ev.worst.model.name) + "モデル、" +
+          esc(st.minTempAt.slice(5).replace("T"," ")) + "ごろ）。モデル間の最低気温は " +
+          fmt1(ev.minSpread.min) + "〜" + fmt1(ev.minSpread.max) + "℃で、安全側（寒い側）で判定しています。");
+  if(st.hoursBelowMinus4) li.push("<b>-4℃以下が " + st.hoursBelowMinus4 + "時間</b>続きます（多くの水道局が凍結しやすいとする目安）。");
+  else if(st.hoursBelowMinus2) li.push("-2℃以下が " + st.hoursBelowMinus2 + "時間続きます。");
+  else if(st.hoursBelow0) li.push("0℃未満は " + st.hoursBelow0 + "時間です。");
+  else li.push("0℃未満になる時間はありません。");
+  if(st.maxWind !== null)
+    li.push("風速は最大 " + fmt1(st.maxWind) + "m/s" + (st.maxGust !== null ? "（突風 " + fmt1(st.maxGust) + "m/s）" : "") +
+            (st.minApparent !== null ? "、体感温度は最低 " + fmt1(st.minApparent) + "℃" : "") +
+            "。風当たりが強いと-1〜-2℃でも凍ることがあります。");
+  else li.push("風速は未取得です。");
+  if(st.dayMax !== null) li.push("当日の最高気温は " + fmt1(st.dayMax) + "℃" + (st.dayMax < 0 ? "（真冬日）" : "") + "。");
+  if(st.maxDrop3h !== null && st.maxDrop3h >= 4) li.push("3時間で " + fmt1(st.maxDrop3h) + "℃下がる急な冷え込みがあります。");
+  if(st.snowSum !== null && st.snowSum > 0) li.push("降雪の予測は合計 " + fmt1(st.snowSum) + "cm です。");
+  return "<ul class='reasons'>" + li.map(x=>"<li>"+x+"</li>").join("") + "</ul>";
+}
+
+function breakdownHtml(ev){
+  const rows = [];
+  ev.worst.parts.forEach(p => rows.push("<tr><td>" + esc(p.label) + "</td><td class='pts " + (p.pts>0?"pos":"neg") + "'>" + (p.pts>0?"+":"") + p.pts + "</td></tr>"));
+  rows.push("<tr><td><b>天気スコア小計</b>（" + esc(ev.worst.model.name) + "モデル）</td><td class='pts'>" + ev.worst.weatherScore + "</td></tr>");
+  ev.adj.forEach(p => rows.push("<tr><td>" + esc(p.label) + "</td><td class='pts " + (p.pts>0?"pos":"neg") + "'>" + (p.pts>0?"+":"") + p.pts + "</td></tr>"));
+  rows.push("<tr class='total'><td>合計（0〜100に丸め）→ 「" + LEVELS[ev.level].label + "」</td><td class='pts'>" + ev.score + "点</td></tr>");
+  return "<table class='breakdown'>" + rows.join("") + "</table>";
+}
+
+function chartHtml(ev){
+  const W = 600, H = 210, padL = 34, padR = 8, padT = 14, padB = 34;
+  const idx = ev.worst.stats.idx;
+  const times = ev.worst.series.times;
+  // 全モデルの気温範囲
+  let lo = Infinity, hi = -Infinity;
+  ev.perModel.forEach(p => p.stats.idx.forEach(i => {
+    const v = p.series.temp[i]; if(v !== null && v !== undefined){ lo = Math.min(lo,v); hi = Math.max(hi,v); }
+  }));
+  lo = Math.min(lo, -4.5); hi = Math.max(hi, 1.5);
+  lo = Math.floor(lo); hi = Math.ceil(hi);
+  const x = k => padL + (W - padL - padR) * k / (idx.length - 1);
+  const y = v => padT + (H - padT - padB) * (hi - v) / (hi - lo);
+  const colors = {"jma_seamless":"#0b6fa4","ecmwf_ifs025":"#7b5ea7","gfs_seamless":"#2e8b57","icon_seamless":"#c97b12"};
+  let s = "<svg class='chart' viewBox='0 0 " + W + " " + H + "' role='img' aria-label='時間別気温グラフ'>";
+  [0,-2,-4].forEach(v => {
+    if(v < lo || v > hi) return;
+    s += "<line x1='" + padL + "' x2='" + (W-padR) + "' y1='" + y(v) + "' y2='" + y(v) + "' stroke='" + (v===0?"#90a4ae":"#e0a3a3") + "' stroke-dasharray='4 3'/>" +
+         "<text x='2' y='" + (y(v)+4) + "' font-size='11' fill='#5b7484'>" + v + "℃</text>";
+  });
+  // 風速バー（安全側モデル、氷点下は濃く）
+  const maxWind = Math.max(6, ...idx.map(i => ev.worst.series.wind ? (ev.worst.series.wind[i] ?? 0) : 0));
+  idx.forEach((i,k) => {
+    const w = ev.worst.series.wind ? ev.worst.series.wind[i] : null;
+    if(w === null || w === undefined) return;
+    const bh = (H - padT - padB) * 0.28 * w / maxWind;
+    const cold = ev.worst.series.temp[i] !== null && ev.worst.series.temp[i] < 0;
+    s += "<rect x='" + (x(k)-7) + "' y='" + (H-padB-bh) + "' width='14' height='" + bh + "' fill='" + (cold?"#5b8db8":"#c3d5e0") + "' opacity='0.75'/>";
+  });
+  // 各モデル気温ライン
+  ev.perModel.forEach(p => {
+    const pts = p.stats.idx.map((i,k) => {
+      const v = p.series.temp[i];
+      return (v === null || v === undefined) ? null : x(k).toFixed(1) + "," + y(v).toFixed(1);
+    }).filter(Boolean).join(" ");
+    const main = p === ev.worst;
+    s += "<polyline points='" + pts + "' fill='none' stroke='" + colors[p.model.id] + "' stroke-width='" + (main?3:1.6) + "' opacity='" + (main?1:0.65) + "'/>";
+  });
+  // 体感温度（安全側モデル）
+  if(ev.worst.series.apparent){
+    const pts = idx.map((i,k) => {
+      const v = ev.worst.series.apparent[i];
+      return (v === null || v === undefined) ? null : x(k).toFixed(1) + "," + y(Math.max(lo, v)).toFixed(1);
+    }).filter(Boolean).join(" ");
+    s += "<polyline points='" + pts + "' fill='none' stroke='#c62828' stroke-width='1.6' stroke-dasharray='5 4' opacity='0.8'/>";
+  }
+  idx.forEach((i,k) => {
+    if(k % 3 !== 0 && k !== idx.length-1) return;
+    s += "<text x='" + x(k) + "' y='" + (H-16) + "' font-size='11' fill='#5b7484' text-anchor='middle'>" + times[i].slice(11,16) + "</text>";
+  });
+  s += "</svg>";
+  const legend = ev.perModel.map(p =>
+    "<span style='color:" + colors[p.model.id] + "'>━</span> " + esc(p.model.name) + "（最低 " + fmt1(p.stats.minTemp) + "℃）"
+  ).join("　");
+  return s + "<p class='small' style='margin:2px 0'>" + legend + "<br><span style='color:#c62828'>┅</span> 体感温度（" +
+    esc(ev.worst.model.name) + "）　下のバーは風速（濃い青＝氷点下の時間）</p>";
+}
+
+function render(){
+  const box = document.getElementById("result");
+  const meta = document.getElementById("fetchMeta");
+  if(!weather){ box.innerHTML = ""; meta.textContent = ""; return; }
+  meta.textContent = "天気データ取得: " + new Date(weather.fetchedAt).toLocaleString("ja-JP") +
+    (weather.fromCache ? "（前回キャッシュ）" : "") + " / モデル: " + MODELS.map(m=>m.name).join("・") + "（Open-Meteo）";
+
+  const now = new Date();
+  const start = firstNightStart(now);
+  const absenceNights = absenceNightCount();
+  const nights = [];
+  for(let i = 0; i < 7; i++){
+    const ev = evaluateNight(weather.data, addDays(start, i), absenceNights);
+    if(ev) nights.push(ev);
+  }
+  if(!nights.length){
+    box.innerHTML = "<section class='card'><p>判定に必要な時間別データが取得できませんでした（未取得）。時間をおいて更新してください。</p></section>";
+    return;
+  }
+  if(selectedNight >= nights.length) selectedNight = 0;
+
+  // 不在モード: 期間中の最悪の夜を主判定に
+  let mainEv = nights[selectedNight], mainLabel = null;
+  const ongoing = now.getHours() < 9;
+  if(settings.absence === "away"){
+    const evalCount = Math.min(absenceNights, 14);
+    let worstEv = null;
+    for(let i = 0; i < evalCount; i++){
+      const ev = evaluateNight(weather.data, addDays(start, i), absenceNights);
+      if(ev && (!worstEv || ev.score > worstEv.score)) worstEv = ev;
+    }
+    if(worstEv){
+      mainEv = worstEv;
+      mainLabel = "不在期間（" + absenceNights + "泊）でいちばん厳しい夜: " + fmtDate(worstEv.startDate) + "夜〜" + fmtDate(addDays(worstEv.startDate,1)) + "朝";
+    }
+  }
+  if(!mainLabel){
+    const d = mainEv.startDate;
+    mainLabel = (selectedNight === 0 ? (ongoing ? "今夜（進行中）" : "今夜") : fmtDate(d) + "の夜") +
+      " " + fmtDate(d) + " 18時 〜 " + fmtDate(addDays(d,1)) + " 9時";
+  }
+  const lv = LEVELS[mainEv.level];
+
+  let html = "";
+  html += "<section class='verdict " + lv.cls + "'><div class='when'>" + esc(mainLabel) + "</div>" +
+    "<div class='level'>水落とし「" + lv.label + "」</div>" +
+    "<div class='score'>スコア " + mainEv.score + "点 / 100　最低気温 " + fmt1(mainEv.worst.stats.minTemp) + "℃</div>" +
+    "<div class='headline'>" + esc(lv.headline) + "</div></section>";
+
+  if(settings.absence === "away" && absenceNights > 7)
+    html += "<div class='warn'>不在期間が7泊を超えるため、8泊目以降は予報の精度が下がります。出発前に改めて確認してください。</div>";
+
+  html += "<section class='card'><h2>理由</h2>" + reasonsHtml(mainEv) +
+    "<details><summary>スコア内訳</summary>" + breakdownHtml(mainEv) + "</details></section>";
+
+  html += "<section class='card'><h2>時間別の気温と風（" + fmtDate(mainEv.startDate) + "夜）</h2>" + chartHtml(mainEv) + "</section>";
+
+  html += "<section class='card'><h2>向こう7夜の判定</h2><div class='nights'>" +
+    nights.map((ev,i) => {
+      const d = ev.startDate;
+      return "<div class='night " + LEVELS[ev.level].cls + (i===selectedNight && settings.absence!=="away" ? " sel" : "") +
+        "' data-night='" + i + "' role='button' tabindex='0'><div class='d'>" + (i===0 ? (ongoing?"今夜":"今夜") : fmtDate(d)) + "</div>" +
+        "<div class='lv'>" + LEVELS[ev.level].label + "</div><div class='t'>" + fmt1(ev.worst.stats.minTemp) + "℃</div>" +
+        "<div class='t'>" + ev.score + "点</div></div>";
+    }).join("") + "</div>" +
+    "<p class='small'>各夜の最低気温は安全側モデルの値。タップするとその夜の詳細を表示します" +
+    (settings.absence === "away" ? "（不在モードでは主判定は期間中の最悪の夜）" : "") + "。</p></section>";
+
+  box.innerHTML = html;
+  box.querySelectorAll(".night").forEach(el => {
+    el.addEventListener("click", () => { selectedNight = Number(el.dataset.night); render(); window.scrollTo({top:0, behavior:"smooth"}); });
+  });
+}
+
+/* ---------- settings ---------- */
+function syncSettingsUI(){
+  document.querySelectorAll("#absenceSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.absence));
+  document.getElementById("returnField").classList.toggle("hidden", settings.absence !== "away");
+  document.getElementById("returnDate").value = settings.returnDate || "";
+  ["heating","exposed","insulation","lastUse"].forEach(id => document.getElementById(id).value = settings[id]);
+}
+document.querySelectorAll("#absenceSeg button").forEach(b => b.addEventListener("click", () => {
+  settings.absence = b.dataset.v;
+  if(settings.absence === "away" && !settings.returnDate)
+    settings.returnDate = dateKey(addDays(new Date(), 3));
+  save(LS.settings, settings); syncSettingsUI(); render();
+}));
+["returnDate","heating","exposed","insulation","lastUse"].forEach(id => {
+  document.getElementById(id).addEventListener("change", e => {
+    settings[id] = e.target.value;
+    save(LS.settings, settings); render();
+  });
+});
+
+/* ---------- checklist ---------- */
+const CHECKS = [
+  "水抜き栓（元栓）の場所と回す向きを、説明書・水道局案内で確認した",
+  "給湯器・ボイラーの水抜き要否と手順を確認した（必要な場合）",
+  "水抜き栓を閉めた",
+  "家中の蛇口（台所・洗面・風呂・洗濯機など）を開けて、水を出し切った",
+  "水が出なくなったら、蛇口を閉めた（説明書の指示がある場合はそれに従う）",
+  "トイレのタンク・便器の水への対処を確認した（長期不在時）",
+  "帰宅時に水を戻す手順（水抜き栓を開ける→蛇口から空気を抜く）を確認した"
+];
+function renderChecks(){
+  const state = load(LS.checks, {});
+  const today = dateKey(new Date());
+  const box = document.getElementById("checklist");
+  box.innerHTML = "";
+  CHECKS.forEach((text, i) => {
+    const done = !!(state[today] && state[today][i]);
+    const label = document.createElement("label");
+    label.className = "check" + (done ? " done" : "");
+    label.innerHTML = "<input type='checkbox' " + (done ? "checked" : "") + "><span>" + esc(text) + "</span>";
+    label.querySelector("input").addEventListener("change", e => {
+      const st = load(LS.checks, {});
+      st[today] = st[today] || {};
+      st[today][i] = e.target.checked;
+      save(LS.checks, st); renderChecks();
+    });
+    box.appendChild(label);
+  });
+}
+document.getElementById("checkReset").addEventListener("click", () => { save(LS.checks, {}); renderChecks(); });
+
+/* ---------- init ---------- */
+renderPlace();
+syncSettingsUI();
+renderChecks();
+if(!load(LS.geoAsked, false)){
+  document.getElementById("geoStatus").textContent = "初回は現在地での判定がおすすめです。上のボタンを押してください（押さなければ保存地点の大館市で判定します）。";
+}
+fetchWeather();
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
