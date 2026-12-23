@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mizuotoshi-shell-v1";
+const SHELL_CACHE = "mizuotoshi-shell-v2";
 const API_CACHE = "mizuotoshi-api-v1";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icons/icon.svg"];
 

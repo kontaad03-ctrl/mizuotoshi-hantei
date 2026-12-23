@@ -461,7 +461,7 @@ function evaluateNight(data, startDate, absenceNights){
     perModel.push({model:m, series:s, stats:st, parts, weatherScore:score});
   });
   if(!perModel.length) return null;
-  perModel.sort((a,b)=>b.weatherScore-a.weatherScore);
+  perModel.sort((a,b)=>b.weatherScore-a.weatherScore || a.stats.minTemp-b.stats.minTemp);
   const worst = perModel[0];
   const adj = houseAdjustments(absenceNights);
   const total = Math.max(0, Math.min(100, worst.weatherScore + adj.reduce((a,p)=>a+p.pts,0)));
